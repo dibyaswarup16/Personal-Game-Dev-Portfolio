@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <title>Admin Dashboard</title>
+    <style>
+      body { margin: 0; background: #080a0f; color: #eef6ff; font-family: Inter, system-ui, sans-serif; }
+      main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0; }
+      h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+      .tabs, .actions, header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 20px 0; }
+      button, a { min-height: 42px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 10px 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+      button.active, .primary { background: #5ce1e6; color: #080a0f; }
+      .card { border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(16,20,29,.78); padding: 18px; margin: 14px 0; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      label { display: block; color: rgba(255,255,255,.72); font-size: 13px; font-weight: 800; }
+      input, textarea, select { width: 100%; margin-top: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 12px; box-sizing: border-box; }
+      option { background: #080a0f; }
+      input[type="file"] { border-style: dashed; cursor: pointer; }
+      textarea { min-height: 110px; resize: vertical; }
+      .danger { border-color: rgba(255,106,138,.45); color: #ff6a8a; }
+      .preview { width: 100%; height: auto; max-height: 280px; object-fit: contain; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); margin-top: 10px; background: rgba(0,0,0,.25); }
+      .screens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+      .screen { border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px; background: rgba(255,255,255,.04); }
+      .screen img { width: 100%; height: 90px; object-fit: contain; border-radius: 6px; background: rgba(0,0,0,.25); }
+      .toast { position: fixed; right: 18px; top: 18px; z-index: 20; border: 1px solid rgba(124,255,178,.42); border-radius: 8px; background: rgba(124,255,178,.14); color: #7cffb2; padding: 12px 16px; font-weight: 900; display: none; }
+      @media (max-width: 760px) {
+        .grid { grid-template-columns: 1fr; }
+        .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .preview { max-height: 360px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <a href="/">Back to Website</a>
+          <h1>Portfolio Admin Dashboard</h1>
+          <p id="status">Editing localStorage mock database.</p>
+        </div>
+        <button class="danger" id="logout">Logout</button>
+      </header>
+      <div class="tabs" id="tabs"></div>
+      <div class="toast" id="toast">Saved.</div>
+      <section id="panel"></section>
+    </main>
+    <script>
+      const AUTH_KEY = "dibya-admin-authenticated";
+      const ENTRY_KEY = "dibya-admin-entry-token";
+      function readAdminSession() {
+        const saved = localStorage.getItem(AUTH_KEY);
+        if (!saved || saved === "true") {
+          localStorage.removeItem(AUTH_KEY);
+          return null;
+        }
+        try {
+          const session = JSON.parse(saved);
+          if (!session.token || !session.token.startsWith("admin-session-") || !session.expiresAt || session.expiresAt <= Date.now()) {
+            localStorage.removeItem(AUTH_KEY);
+            return null;
+          }
+          return session;
+        } catch {
+          localStorage.removeItem(AUTH_KEY);
+          return null;
+        }
+      }
+      if (!readAdminSession() || !sessionStorage.getItem(ENTRY_KEY)) {
+        localStorage.removeItem(AUTH_KEY);
+        sessionStorage.removeItem(ENTRY_KEY);
+        location.replace("/admin/login");
+      }
+      sessionStorage.removeItem(ENTRY_KEY);
+      document.getElementById("logout").addEventListener("click", () => {
+        localStorage.removeItem(AUTH_KEY);
+        sessionStorage.removeItem(ENTRY_KEY);
+        location.href = "/admin/login";
+      });
+      const KEY = "dibya-portfolio-cms";
+      const tabs = ["Projects", "Inside Project", "Artworks", "Devlogs", "Certificates", "Profile", "Settings", "Backup"];
+      let active = "Projects";
+      const fallback = {
+        profile: { name: "Dibya Swarup Mohalik", title: "AI-Assisted Game Developer", about: "I am a Class 12 student and an AI-assisted game developer. I have been learning game development for around 3 years. I use Unity, C#, AI tools, and creative workflows to build games, fix bugs, debug systems, and improve my development process.", photo: "", skills: "Unity\nC#\nAndroid Game Development\nAI-Assisted Coding\nDebugging\nBlender Basics\nUnreal Engine Learning\nGame Design\nLevel Design\nYouTube Devlogs", email: "dibyaswarup16@gmail.com", socials: { linktree: "https://linktr.ee/XyberGamming", github: "#", linkedin: "https://www.linkedin.com/in/dibyaswarup-mohalik-29926b25b/", youtube: "https://www.youtube.com/@XyberGamming", instagram: "https://instagram.com/dibyaswarup16" } },
+        settings: { heroText: "I build games using Unity, AI-assisted coding, debugging, and creative tools.", profileStatTitle: "3 Years Learning", profileStatText: "Unity, C#, AI-assisted workflows, mobile gameplay, Blender basics, and Unreal Engine learning.", aboutCards: [{ id: "unity-first", title: "Unity first", description: "Focused on practical playable games." }, { id: "ai-assisted", title: "AI-assisted", description: "Uses AI for coding, debugging, ideas, and workflow support." }, { id: "android-focused", title: "Android focused", description: "Built and optimized a mobile runner game." }], contactTitle: "Let's Build Something Awesome", contactText: "Want to talk about game development, my projects, technology, or simply connect? Feel free to send me an email.", viewProjectsLabel: "View Projects", watchDevlogsLabel: "Watch Devlogs", contactButtonLabel: "Contact Me", emailButtonLabel: "Send Me an Email", certificatesEnabled: true, animationsEnabled: true },
+        projects: [
+          { id: "rush-horizon", slug: "rush-horizon", title: "Rush Horizon", type: "Android Runner Game", engine: "Unity", status: "Completed / Playable", description: "Rush Horizon is my first complete Android runner game. It includes road running, obstacles, vehicles, player movement, animations, scoring, loading screen, mobile controls, and optimization work.", detailDescription: "", tools: "Unity\nC#\nAndroid\nAI debugging\nBlender basics", thumbnail: "", detailThumbnail: "", screenshots: [], descriptionHeading: "Description", gameplayHeading: "Gameplay", screenshotsHeading: "Screenshots", devlogHeading: "YouTube Devlog", devlogDescription: "A development video or devlog can be added here to show progress, gameplay, or build notes.", learningHeading: "What I Learned", difficultiesHeading: "What I Faced", solutionsHeading: "How I Solved It", downloadsHeading: "Downloads", videoUrl: "#", gameplayVideoFile: "", devlogUrl: "#", apkUrl: "#", projectFileUrl: "#", githubUrl: "#", learned: "Built a complete game loop from menu to playable scene.", difficulties: "Mobile lag during dense gameplay moments.", solutions: "Reduced unnecessary objects and tuned scene complexity.", future: "Add more environments and mission types." },
+          { id: "neon-grid-prototype", slug: "neon-grid-prototype", title: "Neon Grid Prototype", type: "Arcade Prototype", engine: "Unity", status: "Prototype / Testing", description: "Neon Grid Prototype is a sample arcade-style project for testing portfolio content.", detailDescription: "", tools: "Unity\nC#\nPrototype design\nAI-assisted debugging", thumbnail: "", detailThumbnail: "", screenshots: [], descriptionHeading: "Description", gameplayHeading: "Gameplay", screenshotsHeading: "Screenshots", devlogHeading: "Prototype Devlog", devlogDescription: "This sample devlog area shows how a future YouTube video and short explanation will appear.", learningHeading: "What I Learned", difficultiesHeading: "What I Faced", solutionsHeading: "How I Solved It", downloadsHeading: "Downloads", videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ", gameplayVideoFile: "", devlogUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ", apkUrl: "#", projectFileUrl: "#", githubUrl: "#", learned: "Created a fast test prototype structure.", difficulties: "Keeping the prototype simple and readable.", solutions: "Separated overview, screenshots, video, and learning notes.", future: "Replace placeholders with real gameplay screenshots." }
+        ],
+        artworks: [{ id: "game-art", title: "Game Art", category: "Concept art", image: "" }],
+        devlogs: [{ id: "rush-devlog", title: "Rush Horizon Devlog", description: "A placeholder card for a future YouTube devlog.", youtubeUrl: "#" }],
+        certificates: [
+          { id: "certificate-1", title: "Unity Certificate", description: "Add your certificate image, description, and optional verification link from admin.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-2", title: "Game Development Certificate", description: "A compact certificate card for portfolio proof.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-3", title: "C# Certificate", description: "Use this slot for programming or scripting certificates.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-4", title: "AI Tools Certificate", description: "Show learning achievements connected to AI-assisted workflows.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-5", title: "Blender Certificate", description: "Add Blender, 3D, or art workflow certificates here.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-6", title: "Android Development Certificate", description: "A place for mobile development or optimization certificates.", image: "", linkEnabled: false, linkUrl: "#" },
+          { id: "certificate-7", title: "Workshop Certificate", description: "Use this for school, workshop, or event certificates.", image: "", linkEnabled: false, linkUrl: "#" }
+        ]
+      };
+      let cms = read();
+      function normalize() {
+        cms.profile = {
+          ...fallback.profile,
+          ...(cms.profile || {}),
+          socials: {
+            ...fallback.profile.socials,
+            ...((cms.profile && cms.profile.socials) || {})
+          }
+        };
+        Object.keys(fallback.profile.socials).forEach((key) => {
+          if (!cms.profile.socials[key] || cms.profile.socials[key] === "#") cms.profile.socials[key] = fallback.profile.socials[key];
+        });
+        if (cms.profile.socials.instagram === "https://instagram.com/__.xyber.__") cms.profile.socials.instagram = fallback.profile.socials.instagram;
+        cms.settings = { ...fallback.settings, ...(cms.settings || {}) };
+        cms.certificates = (cms.certificates && cms.certificates.length ? cms.certificates : fallback.certificates).map((certificate, index) => ({ ...fallback.certificates[Math.min(index, fallback.certificates.length - 1)], ...certificate, image: certificate.image || "", linkEnabled: Boolean(certificate.linkEnabled), linkUrl: certificate.linkUrl || "#" }));
+        if (!Array.isArray(cms.settings.aboutCards) || !cms.settings.aboutCards.length) {
+          cms.settings.aboutCards = [
+            { id: "unity-first", title: cms.settings.aboutCard1Title || "Unity first", description: cms.settings.aboutCard1Text || "Focused on practical playable games." },
+            { id: "ai-assisted", title: cms.settings.aboutCard2Title || "AI-assisted", description: cms.settings.aboutCard2Text || "Uses AI for coding, debugging, ideas, and workflow support." },
+            { id: "android-focused", title: cms.settings.aboutCard3Title || "Android focused", description: cms.settings.aboutCard3Text || "Built and optimized a mobile runner game." }
+          ];
+        }
+        cms.projects = (cms.projects && cms.projects.length ? cms.projects : fallback.projects).map((project, index) => ({ ...fallback.projects[Math.min(index, fallback.projects.length - 1)], ...project, screenshots: project.screenshots || [], customTags: Array.isArray(project.customTags) ? project.customTags : [], detailDescription: project.detailDescription || "", thumbnail: project.thumbnail || "", detailThumbnail: project.detailThumbnail || "", projectFileUrl: project.projectFileUrl || "#", gameplayVideoFile: project.gameplayVideoFile || "", devlogUrl: project.devlogUrl || "#", descriptionHeading: project.descriptionHeading || "Description", gameplayHeading: project.gameplayHeading || "Gameplay", screenshotsHeading: project.screenshotsHeading || "Screenshots", devlogHeading: project.devlogHeading || "YouTube Devlog", devlogDescription: project.devlogDescription || "Add a short devlog description.", learningHeading: project.learningHeading || "What I Learned", difficultiesHeading: project.difficultiesHeading || "What I Faced", solutionsHeading: project.solutionsHeading || "How I Solved It", downloadsHeading: project.downloadsHeading || "Downloads" }));
+        if (cms.projects.length < 2) cms.projects.push(fallback.projects[1]);
+      }
+      function read() { try { return { ...fallback, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return fallback; } }
+      function showToast(message = "Saved.", isError = false) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.style.display = "block";
+        toast.style.color = isError ? "#ff6a8a" : "#7cffb2";
+        toast.style.borderColor = isError ? "rgba(255,106,138,.45)" : "rgba(124,255,178,.42)";
+        toast.style.background = isError ? "rgba(255,106,138,.14)" : "rgba(124,255,178,.14)";
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => toast.style.display = "none", 3200);
+      }
+      function save(message = "Saved. Return to the public site to see changes.") {
+        normalize();
+        try {
+          localStorage.setItem(KEY, JSON.stringify(cms));
+          document.getElementById("status").textContent = message;
+          showToast(message);
+          render();
+          return true;
+        } catch {
+          const failure = "Image could not be saved. Please choose a smaller image.";
+          document.getElementById("status").textContent = failure;
+          showToast(failure, true);
+          return false;
+        }
+      }
+      function backupText() {
+        normalize();
+        return JSON.stringify(cms, null, 2);
+      }
+      function exportBackup() {
+        const textarea = document.getElementById("backupText");
+        if (textarea) textarea.value = backupText();
+        showToast("Backup is ready. Download it or copy the text.");
+      }
+      function downloadBackup() {
+        const blob = new Blob([backupText()], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `dibya-portfolio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("Backup downloaded.");
+      }
+      function importBackupText(text) {
+        try {
+          const imported = JSON.parse(text);
+          cms = { ...fallback, ...imported };
+          normalize();
+          save("Backup imported. Public website updated.");
+          active = "Projects";
+          render();
+        } catch {
+          showToast("Backup import failed. Please choose a valid JSON backup.", true);
+        }
+      }
+      function prepareImage(file) {
+        return new Promise((resolve, reject) => {
+          if (!file.type.startsWith("image/")) {
+            reject(new Error("Please select an image file."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("The selected image could not be read."));
+          reader.onload = () => {
+            const source = new Image();
+            source.onerror = () => reject(new Error("The selected image is not supported."));
+            source.onload = () => {
+              const maxSide = 1200;
+              const scale = Math.min(1, maxSide / Math.max(source.naturalWidth, source.naturalHeight));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(source.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(source.naturalHeight * scale));
+              const context = canvas.getContext("2d");
+              if (!context) {
+                reject(new Error("Image processing is unavailable."));
+                return;
+              }
+              context.drawImage(source, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            source.src = String(reader.result);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      function openVideoDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("dibya-portfolio-videos", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("videos");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(new Error("Browser video storage is unavailable."));
+        });
+      }
+      async function saveVideoBlob(key, file) {
+        const db = await openVideoDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction("videos", "readwrite");
+          tx.objectStore("videos").put(file, key);
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => { db.close(); reject(new Error("Video could not be stored. Your browser may not have enough free storage.")); };
+        });
+      }
+      async function deleteVideoBlob(ref) {
+        if (!String(ref || "").startsWith("idb:")) return;
+        const db = await openVideoDb();
+        return new Promise((resolve) => {
+          const tx = db.transaction("videos", "readwrite");
+          tx.objectStore("videos").delete(ref.slice(4));
+          tx.oncomplete = tx.onerror = () => { db.close(); resolve(true); };
+        });
+      }
+      function prepareVideo(file, projectId) {
+        return new Promise(async (resolve, reject) => {
+          if (!file.type.startsWith("video/")) return reject(new Error("Please select a video file."));
+          if (file.size > 500 * 1024 * 1024) return reject(new Error("Video is too large. Please choose a video under 500 MB."));
+          try {
+            const key = `${projectId || "project"}-${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "-")}`;
+            await saveVideoBlob(key, file);
+            resolve(`idb:${key}`);
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }
+      function field(label, path, area = false) { const value = get(path); return `<label>${label}${area ? `<textarea data-path="${path}">${value || ""}</textarea>` : `<input data-path="${path}" value="${String(value || "").replaceAll('"', "&quot;")}">`}</label>`; }
+      function imageInput(label, action, multiple = false) { return `<label>${label}<input type="file" accept="image/*" data-image-action="${action}" ${multiple ? "multiple" : ""}></label>`; }
+      function videoInput(label, action) { return `<label>${label}<input type="file" accept="video/mp4,video/webm,video/ogg,video/*" data-video-action="${action}"></label>`; }
+      function videoPreview(ref) {
+        if (!ref) return "";
+        return String(ref).startsWith("idb:")
+          ? `<video class="preview" data-idb-video="${ref.slice(4)}" controls></video>`
+          : `<video class="preview" src="${ref}" controls></video>`;
+      }
+      function moveScreenshot(projectIndex, screenshotIndex, direction) {
+        const screenshots = cms.projects[projectIndex].screenshots;
+        const nextIndex = screenshotIndex + direction;
+        if (nextIndex < 0 || nextIndex >= screenshots.length) return;
+        const [image] = screenshots.splice(screenshotIndex, 1);
+        screenshots.splice(nextIndex, 0, image);
+        save("Screenshot position updated.");
+      }
+      function aboutCardsManager() {
+        return `<div class="card" style="grid-column:1/-1;margin:0"><div class="actions"><h2>About Cards</h2><button class="primary" onclick="cms.settings.aboutCards.push({id:'about-card-'+Date.now(),title:'New card',description:'Write a short description.'});save('About card added.')">Add Card</button></div>${cms.settings.aboutCards.map((card,i)=>`<div class="card"><div class="actions"><h2>Card ${i + 1}</h2><button class="danger" onclick="cms.settings.aboutCards.splice(${i},1);save('About card deleted.')">Delete Card</button></div><div class="grid">${field("Title",`settings.aboutCards.${i}.title`)}${field("Description",`settings.aboutCards.${i}.description`,true)}</div></div>`).join("")}</div>`;
+      }
+      function projectTagsManager(projectIndex) {
+        const tags = cms.projects[projectIndex].customTags || [];
+        return `<div class="card" style="grid-column:1/-1;margin:0"><div class="actions"><h2>Custom Project Tags</h2><button class="primary" onclick="cms.projects[${projectIndex}].customTags.push('New Tag');save('Project tag added.')">Add Tag</button></div><div class="grid">${tags.map((tag,i)=>`<label>Tag ${i + 1}<input data-path="projects.${projectIndex}.customTags.${i}" value="${String(tag || "").replaceAll('"', "&quot;")}"></label><button class="danger" onclick="cms.projects[${projectIndex}].customTags.splice(${i},1);save('Project tag deleted.')">Delete Tag</button>`).join("")}</div></div>`;
+      }
+      function get(path) { return path.split(".").reduce((obj, key) => obj?.[key], cms); }
+      function set(path, value) { const parts = path.split("."); let obj = cms; parts.slice(0, -1).forEach((key) => obj = obj[key]); obj[parts.at(-1)] = value; }
+      function bind() {
+        document.querySelectorAll("[data-path]").forEach((el) => {
+          el.oninput = () => {
+            set(el.dataset.path, el.type === "checkbox" ? el.checked : el.value);
+            localStorage.setItem(KEY, JSON.stringify(cms));
+          };
+        });
+        document.querySelectorAll("[data-image-action]").forEach((input) => {
+          input.onchange = async () => {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+            document.getElementById("status").textContent = "Preparing image...";
+            try {
+              const [type, index, field] = input.dataset.imageAction.split(":");
+              const images = await Promise.all(files.map((file) => prepareImage(file)));
+              if (type === "project" && field === "thumbnail") cms.projects[Number(index)].thumbnail = images[0];
+              if (type === "project" && field === "detailThumbnail") cms.projects[Number(index)].detailThumbnail = images[0];
+              if (type === "project" && field === "screenshots") cms.projects[Number(index)].screenshots.push(...images);
+              if (type === "artwork") cms.artworks[Number(index)].image = images[0];
+              if (type === "certificate") cms.certificates[Number(index)].image = images[0];
+              if (type === "profile") cms.profile.photo = images[0];
+              save(type === "profile" ? "Profile picture saved successfully." : `${images.length} image${images.length === 1 ? "" : "s"} saved successfully.`);
+            } catch (error) {
+              const message = error instanceof Error ? error.message : "Image upload failed.";
+              document.getElementById("status").textContent = message;
+              showToast(message, true);
+            } finally {
+              input.value = "";
+            }
+          };
+        });
+        document.querySelectorAll("[data-video-action]").forEach((input) => {
+          input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            document.getElementById("status").textContent = "Preparing video...";
+            try {
+              const [type, index, field] = input.dataset.videoAction.split(":");
+              const projectIndex = Number(index);
+              const video = await prepareVideo(file, cms.projects[projectIndex]?.id);
+              if (type === "project" && field === "gameplayVideoFile") {
+                await deleteVideoBlob(cms.projects[projectIndex].gameplayVideoFile);
+                cms.projects[projectIndex].gameplayVideoFile = video;
+              }
+              save("Gameplay video saved successfully.");
+            } catch (error) {
+              const message = error instanceof Error ? error.message : "Video upload failed.";
+              document.getElementById("status").textContent = message;
+              showToast(message, true);
+            } finally {
+              input.value = "";
+            }
+          };
+        });
+        document.querySelectorAll("[data-backup-import]").forEach((input) => {
+          input.onchange = () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => importBackupText(String(reader.result || ""));
+            reader.onerror = () => showToast("Backup file could not be read.", true);
+            reader.readAsText(file);
+            input.value = "";
+          };
+        });
+        hydrateIdbVideos();
+      }
+      async function hydrateIdbVideos() {
+        const videos = document.querySelectorAll("video[data-idb-video]");
+        if (!videos.length) return;
+        try {
+          const db = await openVideoDb();
+          videos.forEach((video) => {
+            const request = db.transaction("videos", "readonly").objectStore("videos").get(video.dataset.idbVideo);
+            request.onsuccess = () => {
+              if (request.result) video.src = URL.createObjectURL(request.result);
+            };
+          });
+        } catch {}
+      }
+      async function removeProjectVideo(projectIndex) {
+        await deleteVideoBlob(cms.projects[projectIndex].gameplayVideoFile);
+        cms.projects[projectIndex].gameplayVideoFile = "";
+        save("Gameplay video removed.");
+      }
+      function renderTabs() { document.getElementById("tabs").innerHTML = tabs.map((tab) => `<button class="${tab === active ? "active" : ""}" onclick="active='${tab}';render()">${tab} Manager</button>`).join(""); }
+      function render() {
+        renderTabs(); const panel = document.getElementById("panel");
+        if (active === "Projects") panel.innerHTML = `<button class="primary" onclick="cms.projects.push({...fallback.projects[0],id:'project-'+Date.now(),slug:'project-'+Date.now(),title:'New Project',description:'Write a project section description.',detailDescription:'',thumbnail:'',detailThumbnail:'',screenshots:[],customTags:[],gameplayVideoFile:'',projectFileUrl:'#'});save('Project added.')">Add Project</button>` + cms.projects.map((p,i)=>`<div class="card"><h2>${p.title}</h2><div class="grid">${field("Title",`projects.${i}.title`)}${field("Type tag",`projects.${i}.type`)}${field("Engine tag",`projects.${i}.engine`)}${field("Status tag",`projects.${i}.status`)}${projectTagsManager(i)}${field("Project section description",`projects.${i}.description`,true)}${field("Tools used",`projects.${i}.tools`,true)}${field("Gameplay video link - YouTube or direct video URL",`projects.${i}.videoUrl`)}${videoInput("Upload gameplay video file",`project:${i}:gameplayVideoFile`)}${field("YouTube devlog link",`projects.${i}.devlogUrl`)}${field("Game download link",`projects.${i}.apkUrl`)}${field("Project file download link",`projects.${i}.projectFileUrl`)}${field("GitHub link",`projects.${i}.githubUrl`)}${imageInput("Upload project section thumbnail",`project:${i}:thumbnail`)}${imageInput("Upload screenshots - multiple allowed",`project:${i}:screenshots`,true)}</div>${p.thumbnail ? `<p>Current project section thumbnail</p><img class="preview" src="${p.thumbnail}"><button class="danger" onclick="cms.projects[${i}].thumbnail='';save('Project section thumbnail removed.')">Remove Project Section Thumbnail</button>` : ""}${p.gameplayVideoFile ? `<p>Current gameplay video</p>${videoPreview(p.gameplayVideoFile)}<button class="danger" onclick="removeProjectVideo(${i})">Remove Gameplay Video</button>` : ""}${p.screenshots?.length ? `<div class="screens">${p.screenshots.map((img,s)=>`<div class="screen"><strong>Position ${s + 1}</strong><img src="${img}"><button onclick="moveScreenshot(${i},${s},-1)" ${s === 0 ? "disabled" : ""}>Move Up</button><button onclick="moveScreenshot(${i},${s},1)" ${s === p.screenshots.length - 1 ? "disabled" : ""}>Move Down</button><button class="danger" onclick="cms.projects[${i}].screenshots.splice(${s},1);save('Screenshot removed.')">Remove</button></div>`).join("")}</div>` : ""}<button class="danger" onclick="cms.projects.splice(${i},1);save('Project deleted.')">Delete Project</button></div>`).join("");
+        if (active === "Inside Project") panel.innerHTML = `<div class="card"><h2>Inside Project</h2><label>Choose project<select id="insideSelect">${cms.projects.map((p,i)=>`<option value="${i}">${p.title}</option>`).join("")}</select></label><div id="insideEditor"></div></div>`;
+        if (active === "Inside Project") {
+          const select = document.getElementById("insideSelect");
+          const editor = document.getElementById("insideEditor");
+          function renderInside() {
+            const i = Number(select.value); const p = cms.projects[i];
+            editor.innerHTML = `<div class="grid">${field("Project title",`projects.${i}.title`)}${field("Type tag",`projects.${i}.type`)}${field("Engine tag",`projects.${i}.engine`)}${field("Status tag",`projects.${i}.status`)}${projectTagsManager(i)}${field("Description heading",`projects.${i}.descriptionHeading`)}${field("Inside project description",`projects.${i}.detailDescription`,true)}${imageInput("Upload inside project thumbnail",`project:${i}:detailThumbnail`)}${field("Gameplay heading",`projects.${i}.gameplayHeading`)}${field("Gameplay video link - YouTube or direct video URL",`projects.${i}.videoUrl`)}${videoInput("Upload gameplay video file",`project:${i}:gameplayVideoFile`)}${field("Screenshots heading",`projects.${i}.screenshotsHeading`)}${imageInput("Add screenshots - multiple allowed",`project:${i}:screenshots`,true)}${field("Devlog heading",`projects.${i}.devlogHeading`)}${field("Devlog short description",`projects.${i}.devlogDescription`,true)}${field("YouTube devlog link",`projects.${i}.devlogUrl`)}${field("Learning heading",`projects.${i}.learningHeading`)}${field("What I Learned content",`projects.${i}.learned`,true)}${field("Problems faced heading",`projects.${i}.difficultiesHeading`)}${field("Problems faced content",`projects.${i}.difficulties`,true)}${field("Solutions heading",`projects.${i}.solutionsHeading`)}${field("Solutions content",`projects.${i}.solutions`,true)}${field("Downloads heading",`projects.${i}.downloadsHeading`)}${field("Game download link",`projects.${i}.apkUrl`)}${field("Project file download link",`projects.${i}.projectFileUrl`)}${field("Future Improvements",`projects.${i}.future`,true)}</div>${!p.detailDescription ? `<p class="text">Inside description is empty, so this page currently uses the project section description.</p>` : ""}${p.detailThumbnail ? `<p>Current inside project thumbnail</p><img class="preview" src="${p.detailThumbnail}"><button class="danger" onclick="cms.projects[${i}].detailThumbnail='';save('Inside project thumbnail removed.')">Remove Inside Project Thumbnail</button>` : ""}${p.gameplayVideoFile ? `<p>Current gameplay video</p>${videoPreview(p.gameplayVideoFile)}<button class="danger" onclick="removeProjectVideo(${i})">Remove Gameplay Video</button>` : ""}${p.screenshots?.length ? `<div class="screens">${p.screenshots.map((img,s)=>`<div class="screen"><strong>Position ${s + 1}</strong><img src="${img}"><button onclick="moveScreenshot(${i},${s},-1)" ${s === 0 ? "disabled" : ""}>Move Up</button><button onclick="moveScreenshot(${i},${s},1)" ${s === p.screenshots.length - 1 ? "disabled" : ""}>Move Down</button><button class="danger" onclick="cms.projects[${i}].screenshots.splice(${s},1);save('Inside project screenshot removed.')">Remove</button></div>`).join("")}</div>` : ""}`;
+            bind();
+          }
+          select.onchange = renderInside;
+          renderInside();
+        }
+        if (active === "Artworks") panel.innerHTML = `<button class="primary" onclick="cms.artworks.push({id:'art-'+Date.now(),title:'New Artwork',category:'Game art',image:''});save()">Add Artwork</button>` + cms.artworks.map((a,i)=>`<div class="card"><div class="grid">${field("Artwork title",`artworks.${i}.title`)}${field("Category",`artworks.${i}.category`)}${imageInput("Upload artwork image",`artwork:${i}:image`)}</div>${a.image ? `<img class="preview" src="${a.image}"><button class="danger" onclick="cms.artworks[${i}].image='';save()">Remove Image</button>` : ""}<button class="danger" onclick="cms.artworks.splice(${i},1);save()">Delete Artwork</button></div>`).join("");
+        if (active === "Devlogs") panel.innerHTML = `<button class="primary" onclick="cms.devlogs.push({id:'devlog-'+Date.now(),title:'New Devlog',description:'',youtubeUrl:'#'});save()">Add Devlog</button>` + cms.devlogs.map((d,i)=>`<div class="card"><div class="grid">${field("Devlog title",`devlogs.${i}.title`)}${field("YouTube video link",`devlogs.${i}.youtubeUrl`)}${field("Short description",`devlogs.${i}.description`,true)}</div><button class="danger" onclick="cms.devlogs.splice(${i},1);save()">Delete Devlog</button></div>`).join("");
+        if (active === "Certificates") panel.innerHTML = `<div class="card"><label>Show whole Certificates section on public website<input type="checkbox" data-path="settings.certificatesEnabled" ${cms.settings.certificatesEnabled ? "checked" : ""}></label></div><button class="primary" onclick="cms.certificates.push({id:'certificate-'+Date.now(),title:'New Certificate',description:'Write a short certificate description.',image:'',linkEnabled:false,linkUrl:'#'});save('Certificate added.')">Add Certificate</button>` + cms.certificates.map((c,i)=>`<div class="card"><div class="actions"><h2>${c.title}</h2><button class="danger" onclick="cms.certificates.splice(${i},1);save('Certificate deleted.')">Delete Certificate</button></div><div class="grid">${field("Certificate title",`certificates.${i}.title`)}${imageInput("Upload certificate image",`certificate:${i}:image`)}${field("Certificate description",`certificates.${i}.description`,true)}<label>Enable optional link<input type="checkbox" data-path="certificates.${i}.linkEnabled" ${c.linkEnabled ? "checked" : ""}></label>${field("Optional certificate link",`certificates.${i}.linkUrl`)}</div>${c.image ? `<p>Current certificate image</p><img class="preview" src="${c.image}"><button class="danger" onclick="cms.certificates[${i}].image='';save('Certificate image removed.')">Remove Image</button>` : ""}</div>`).join("") + `<div class="card"><label>Show whole Certificates section on public website<input type="checkbox" data-path="settings.certificatesEnabled" ${cms.settings.certificatesEnabled ? "checked" : ""}></label></div>`;
+        if (active === "Profile") panel.innerHTML = `<div class="card"><div class="grid">${field("Name","profile.name")}${field("Title","profile.title")}${field("Hero introduction text","settings.heroText",true)}${field("Profile card heading","settings.profileStatTitle")}${field("Profile card description","settings.profileStatText",true)}${aboutCardsManager()}${field("Email","profile.email")}${imageInput("Upload / change profile picture","profile:0:photo")}${field("About me text","profile.about",true)}${field("Skills, one per line","profile.skills",true)}${field("Linktree","profile.socials.linktree")}${field("GitHub","profile.socials.github")}${field("LinkedIn","profile.socials.linkedin")}${field("YouTube","profile.socials.youtube")}${field("Instagram","profile.socials.instagram")}</div>${cms.profile.photo ? `<p>Current profile picture</p><img class="preview" src="${cms.profile.photo}"><button class="danger" onclick="cms.profile.photo='';save()">Remove Profile Picture</button>` : ""}</div>`;
+        if (active === "Settings") panel.innerHTML = `<div class="card"><div class="grid">${field("Hero section text","settings.heroText",true)}${field("Contact section title","settings.contactTitle")}${field("Contact section text","settings.contactText",true)}${field("View Projects button label","settings.viewProjectsLabel")}${field("Watch Devlogs button label","settings.watchDevlogsLabel")}${field("Contact button label","settings.contactButtonLabel")}${field("Email button label","settings.emailButtonLabel")}<label>Certificates section on<input type="checkbox" data-path="settings.certificatesEnabled" ${cms.settings.certificatesEnabled ? "checked" : ""}></label><label>Background animations on<input type="checkbox" data-path="settings.animationsEnabled" ${cms.settings.animationsEnabled ? "checked" : ""}></label></div></div>`;
+        if (active === "Backup") panel.innerHTML = `<div class="card"><h2>Backup Manager</h2><p>This admin currently stores edits in this browser's local storage. Export a backup after changing photos, descriptions, projects, certificates, or profile details.</p><div class="actions"><button class="primary" onclick="exportBackup()">Prepare Backup Text</button><button onclick="downloadBackup()">Download Backup JSON</button><label style="width:auto">Import Backup JSON<input type="file" accept="application/json,.json" data-backup-import style="display:none"></label></div><label>Backup text<textarea id="backupText" style="min-height:320px" placeholder="Click Prepare Backup Text, or paste a JSON backup here and use Import from file."></textarea></label><div class="actions"><button onclick="importBackupText(document.getElementById('backupText').value)">Import Pasted Backup Text</button></div></div>`;
+        panel.insertAdjacentHTML("beforeend", `<div class="actions"><button class="primary" onclick="save('Settings are saved.')">Save Changes</button></div>`); bind();
+      }
+      normalize();
+      render();
+    </script>
+  </body>
+</html>

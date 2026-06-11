@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="../dsm-favicon.svg" type="image/svg+xml" />
+    <title>Project Detail</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #080a0f; color: #eef6ff; font-family: Inter, system-ui, sans-serif; overflow-x: hidden; }
+      body::before { content: ""; position: fixed; inset: 0; z-index: -3; background: radial-gradient(circle at 18% 18%, rgba(255,184,107,.12), transparent 26rem), radial-gradient(circle at 82% 62%, rgba(92,225,230,.13), transparent 28rem); }
+      body::after { content: ""; position: fixed; left: 50%; bottom: -18rem; z-index: -2; width: min(74rem, 92vw); height: 44rem; transform: translateX(-50%) rotateX(62deg); transform-origin: center bottom; background: linear-gradient(90deg, transparent 0 48%, rgba(255,184,107,.2) 48% 49%, transparent 49% 51%, rgba(255,184,107,.2) 51% 52%, transparent 52%), repeating-linear-gradient(0deg, rgba(92,225,230,.15) 0 2px, transparent 2px 42px), repeating-linear-gradient(90deg, rgba(92,225,230,.1) 0 2px, transparent 2px 42px); opacity: .44; animation: grid 2.2s linear infinite; }
+      main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 70px; }
+      h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+      h1 { font-size: clamp(42px, 7vw, 76px); margin: 28px 0 16px; }
+      p { color: rgba(255,255,255,.72); line-height: 1.8; }
+      a, button { min-height: 42px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 10px 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+      .primary { background: #5ce1e6; color: #080a0f; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .screenshots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .shot, .video, .panel { border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(16,20,29,.78); padding: 18px; }
+      .thumb { width: min(760px, 100%); min-height: 280px; border: 1px solid rgba(92,225,230,.42); border-radius: 8px; background: linear-gradient(rgba(16,20,29,.86), rgba(16,20,29,.86)) padding-box, linear-gradient(135deg, rgba(92,225,230,.9), rgba(255,184,107,.62), rgba(124,255,178,.72)) border-box; padding: 12px; margin: 24px auto 34px; display: grid; place-items: center; }
+      .thumb img { display: block; width: 100%; height: auto; max-height: 400px; object-fit: contain; border-radius: 6px; }
+      .bg-extra { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+      .bg-extra span { position: absolute; width: 46px; height: 46px; border: 1px solid rgba(124,255,178,.26); background: rgba(124,255,178,.08); animation: chip 5.8s ease-in-out infinite; }
+      .bg-extra span:nth-child(1) { left: 18%; top: 38%; }
+      .bg-extra span:nth-child(2) { right: 22%; top: 30%; width: 34px; height: 34px; animation-delay: -2s; }
+      .bg-extra span:nth-child(3) { right: 12%; bottom: 34%; width: 54px; height: 54px; border-color: rgba(255,184,107,.24); background: rgba(255,184,107,.08); animation-delay: -3.4s; }
+      .tilt { position: relative; overflow: hidden; transform: perspective(1100px) rotateY(2deg) rotateX(.5deg); transition: transform 220ms ease; }
+      .tilt::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(92,225,230,.28); border-radius: inherit; box-shadow: 0 0 26px rgba(92,225,230,.12); background: linear-gradient(90deg, transparent, rgba(92,225,230,.22), transparent) 0 0 / 220% 2px no-repeat; animation: sweep 2.8s linear infinite; pointer-events: none; }
+      .tilt:hover { transform: perspective(1100px) rotateY(3deg) rotateX(.5deg) translateY(-3px); }
+      .thumb.tilt { transform: none; box-shadow: 0 22px 70px rgba(0,0,0,.32), 0 0 34px rgba(92,225,230,.18), inset 0 0 0 1px rgba(255,255,255,.08); }
+      .thumb.tilt::after { border-color: rgba(255,184,107,.5); box-shadow: 0 0 30px rgba(92,225,230,.24), inset 0 0 28px rgba(92,225,230,.08); background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent) 0 0 / 220% 3px no-repeat, linear-gradient(0deg, transparent, rgba(92,225,230,.24), transparent) 0 100% / 220% 3px no-repeat; }
+      .thumb.tilt:hover { transform: translateY(-3px); }
+      .shot { min-height: 0; aspect-ratio: 16 / 10; cursor: pointer; padding: 8px; font-size: 13px; }
+      .shot img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 5px; }
+      .video { display: grid; width: min(560px, calc(100% - 48px)); aspect-ratio: 16 / 9; place-items: center; margin: 16px auto 0; }
+      iframe, video { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #000; object-fit: contain; }
+      .downloads, .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+      .modal { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(0,0,0,.84); padding: 20px; }
+      .modal.open { display: grid; }
+      .modal img { max-width: 92vw; max-height: 86vh; object-fit: contain; border-radius: 8px; }
+      @keyframes grid { to { background-position: 0 0, 0 42px, 42px 0; } }
+      @keyframes chip { 50% { transform: rotateX(55deg) rotateZ(48deg) translateY(-18px); } }
+      @keyframes sweep { from { background-position: -120% 0; } to { background-position: 120% 0; } }
+      @media (max-width: 760px) {
+        .grid { grid-template-columns: 1fr; }
+        .screenshots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .thumb { width: min(100%, 620px); min-height: 210px; }
+      }
+      @media (max-width: 520px) {
+        .screenshots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .video { width: 100%; }
+        .tilt,
+        .tilt:hover { transform: none; }
+      }
+      @media (pointer: fine) and (hover: hover) {
+        body.aesthetic-cursor,
+        body.aesthetic-cursor a,
+        body.aesthetic-cursor button { cursor: none; }
+        .cursor-dot,
+        .cursor-ring,
+        .cursor-spark {
+          position: fixed;
+          left: 0;
+          top: 0;
+          z-index: 9999;
+          pointer-events: none;
+          will-change: transform, opacity;
+        }
+        .cursor-dot {
+          width: 17px;
+          height: 22px;
+          background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 24"%3E%3Cpath d="M2 2 L2 19 L7 15 L10 22 L14 20 L11 13 L17 13 Z" fill="none" stroke="%235ce1e6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/%3E%3Cpath d="M2 2 L17 13" fill="none" stroke="%23ffb86b" stroke-width="1.2" stroke-linecap="round" opacity=".9"/%3E%3C/svg%3E') center / contain no-repeat;
+          filter: drop-shadow(0 0 7px rgba(92,225,230,.72)) drop-shadow(0 0 12px rgba(255,184,107,.18));
+          transform: translate3d(-40px, -40px, 0);
+        }
+        .cursor-ring {
+          display: none;
+          width: 0;
+          height: 0;
+          border: 0;
+          box-shadow: none;
+          transform: translate3d(-60px, -60px, 0);
+          transition: width 160ms ease, height 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+        }
+        .cursor-ring.is-hovering {
+          width: 0;
+          height: 0;
+          border-color: transparent;
+          box-shadow: none;
+        }
+        .cursor-ring.is-clicking {
+          width: 0;
+          height: 0;
+          border-color: transparent;
+        }
+        .cursor-spark {
+          width: 6px;
+          height: 6px;
+          background: #5ce1e6;
+          box-shadow: 0 0 14px currentColor;
+          animation: cursorSpark 460ms steps(5, end) forwards;
+        }
+        @keyframes cursorSpark {
+          to { opacity: 0; transform: translate3d(var(--tx), var(--ty), 0) scale(.35); }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-extra"><span></span><span></span><span></span></div>
+    <main>
+      <a id="backLink" href="/#projects">Back to Portfolio</a>
+      <section id="content"></section>
+    </main>
+    <div class="modal" id="modal" onclick="this.classList.remove('open')"></div>
+    <script>
+      const fallback = [];
+
+      async function readProject(slug) {
+        if (location.protocol === "file:") {
+          return fallback.find((item) => item.slug === slug || item.id === slug) || null;
+        }
+
+        const response = await fetch(`/api/projects/${encodeURIComponent(slug)}`, { cache: "no-store" });
+        if (response.status === 404) {
+          return null;
+        }
+        if (!response.ok) {
+          const details = await response.json().catch(() => ({}));
+          throw new Error(details.error || "Project data could not be loaded.");
+        }
+        return response.json();
+      }
+      function lines(value) { return String(value || "").split("\\n").filter(Boolean); }
+      function youtubeEmbed(value) {
+        const url = String(value || "");
+        if (url.includes("youtube.com/embed/")) return url;
+        const match = url.match(/youtube\.com\/watch\?v=([^&]+)/i)?.[1] || url.match(/youtu\.be\/([^?&]+)/i)?.[1] || url.match(/youtube\.com\/shorts\/([^?&]+)/i)?.[1];
+        return match ? `https://www.youtube.com/embed/${match}` : "";
+      }
+      function directVideo(value) { return /\.(mp4|webm|ogg)(\?.*)?$/i.test(String(value || "")); }
+      function renderVideo(file, link, placeholder, title) {
+        const embed = youtubeEmbed(link);
+        if (String(file || "").startsWith("idb:")) return `<video data-idb-video="${String(file).slice(4)}" controls></video>`;
+        if (file) return `<video src="${file}" controls></video>`;
+        if (embed) return `<iframe src="${embed}" title="${title}" allowfullscreen></iframe>`;
+        if (directVideo(link)) return `<video src="${link}" controls></video>`;
+        return link && link !== "#" ? link : placeholder;
+      }
+      function openShot(src, label) { const modal = document.getElementById("modal"); modal.innerHTML = src ? `<img src="${src}">` : `<div class="panel"><h2>${label}</h2></div>`; modal.classList.add("open"); }
+      document.getElementById("backLink").href = location.protocol === "file:" ? "../preview.html#projects" : "/#projects";
+      async function loadProject() {
+        const slug = location.pathname.split("/").filter(Boolean).pop() || "";
+        const content = document.getElementById("content");
+        content.innerHTML = `<div class="panel"><h1>Loading project...</h1><p>Fetching the latest project details.</p></div>`;
+
+        let project;
+        try {
+          project = await readProject(slug);
+        } catch (error) {
+          console.error(`Supabase project fetch failed for slug "${slug}":`, error);
+          content.innerHTML = `<div class="panel"><h1>Unable to load project</h1><p>${error.message}</p><a href="/#projects">Back to Portfolio</a></div>`;
+          return;
+        }
+
+        if (!project) {
+          document.title = "Project not found";
+          content.innerHTML = `<div class="panel"><h1>Project not found</h1><p>This project does not exist or may have been removed.</p><a href="/#projects">Back to Portfolio</a></div>`;
+          return;
+        }
+
+        const projectDetailThumbnail = project.detailThumbnail || project.thumbnail;
+        const projectDetailDescription = project.detailDescription || project.description;
+        const shots = project.screenshots?.length ? project.screenshots : ["Screenshot 1", "Screenshot 2", "Screenshot 3", "Screenshot 4"];
+        document.title = project.title;
+        content.innerHTML = `
+        <h1>${project.title}</h1>
+        <div class="thumb tilt">${projectDetailThumbnail ? `<img src="${projectDetailThumbnail}">` : "Project Thumbnail"}</div>
+        <h2>${project.descriptionHeading || "Description"}</h2>
+        <p>${projectDetailDescription}</p>
+        <h2>${project.gameplayHeading || "Gameplay"}</h2>
+        <div class="video">${renderVideo(project.gameplayVideoFile, project.videoUrl, "Gameplay Video Placeholder", "Gameplay video")}</div>
+        <h2>${project.screenshotsHeading || "Screenshots"}</h2>
+        <div class="grid screenshots-grid">${shots.map((shot) => `<button class="shot tilt" onclick="openShot('${String(shot).startsWith("data:") ? shot : ""}', '${String(shot).replaceAll("'", "\\'")}')">${String(shot).startsWith("data:") ? `<img src="${shot}">` : shot}</button>`).join("")}</div>
+        <h2>${project.devlogHeading || "YouTube Devlog"}</h2>
+        <p>${project.devlogDescription || ""}</p>
+        <div class="video">${renderVideo("", project.devlogUrl, "YouTube Devlog Placeholder", "YouTube devlog")}</div>
+        <div class="grid" style="margin-top:24px">
+          <div class="panel"><h2>${project.learningHeading || "What I Learned"}</h2>${lines(project.learned).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>${project.difficultiesHeading || "What I Faced"}</h2>${lines(project.difficulties).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>${project.solutionsHeading || "How I Solved It"}</h2>${lines(project.solutions).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>Future Improvements</h2>${lines(project.future).map((x) => `<p>${x}</p>`).join("")}</div>
+        </div>
+        <h2>${project.downloadsHeading || "Downloads"}</h2>
+        <div class="downloads"><a class="primary" href="${project.apkUrl || "#"}">Game Download</a><a href="${project.projectFileUrl || "#"}">Project File Download</a><a href="${project.githubUrl || "#"}">GitHub</a></div>
+      `;
+        hydrateIdbVideos();
+      }
+      function openVideoDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("dibya-portfolio-videos", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("videos");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(new Error("Video storage unavailable."));
+        });
+      }
+      async function hydrateIdbVideos() {
+        const videos = document.querySelectorAll("video[data-idb-video]");
+        if (!videos.length) return;
+        try {
+          const db = await openVideoDb();
+          videos.forEach((video) => {
+            const request = db.transaction("videos", "readonly").objectStore("videos").get(video.dataset.idbVideo);
+            request.onsuccess = () => {
+              if (request.result) video.src = URL.createObjectURL(request.result);
+              else video.replaceWith(Object.assign(document.createElement("p"), { textContent: "Uploaded gameplay video was not found in this browser." }));
+            };
+          });
+        } catch {}
+      }
+      function setupAestheticCursor() {
+        if (!matchMedia("(pointer: fine) and (hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const dot = document.createElement("div");
+        const ring = document.createElement("div");
+        dot.className = "cursor-dot";
+        ring.className = "cursor-ring";
+        document.body.append(ring, dot);
+        document.body.classList.add("aesthetic-cursor");
+        let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y;
+        function move(event) {
+          x = event.clientX;
+          y = event.clientY;
+          dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        }
+        function frame() {
+          rx += (x - rx) * .22;
+          ry += (y - ry) * .22;
+          ring.style.transform = `translate3d(${rx - ring.offsetWidth / 2}px, ${ry - ring.offsetHeight / 2}px, 0)`;
+          requestAnimationFrame(frame);
+        }
+        function setHover(event) {
+          ring.classList.toggle("is-hovering", Boolean(event.target.closest("a, button, .shot")));
+        }
+        function click(event) {
+          ring.classList.add("is-clicking");
+          setTimeout(() => ring.classList.remove("is-clicking"), 130);
+          const colors = ["#5ce1e6", "#7cffb2", "#ffb86b"];
+          for (let i = 0; i < 9; i++) {
+            const spark = document.createElement("span");
+            const angle = (Math.PI * 2 * i) / 9;
+            const distance = 18 + Math.random() * 22;
+            spark.className = "cursor-spark";
+            spark.style.left = `${event.clientX - 3}px`;
+            spark.style.top = `${event.clientY - 3}px`;
+            spark.style.color = colors[i % colors.length];
+            spark.style.background = colors[i % colors.length];
+            spark.style.setProperty("--tx", `${Math.cos(angle) * distance}px`);
+            spark.style.setProperty("--ty", `${Math.sin(angle) * distance}px`);
+            document.body.appendChild(spark);
+            spark.addEventListener("animationend", () => spark.remove(), { once: true });
+            setTimeout(() => spark.remove(), 650);
+          }
+        }
+        addEventListener("mousemove", move, { passive: true });
+        addEventListener("mouseover", setHover, { passive: true });
+        addEventListener("mousedown", click);
+        frame();
+      }
+      loadProject();
+      setupAestheticCursor();
+    </script>
+  </body>
+</html>

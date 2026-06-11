@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <link rel="icon" href="../dsm-favicon.svg" type="image/svg+xml" />
+    <title>Admin Login</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #080a0f; color: #eef6ff; font-family: Inter, system-ui, sans-serif; padding: 20px; }
+      form { width: min(430px, 100%); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(16,20,29,.78); padding: 28px; box-shadow: 0 20px 80px rgba(0,0,0,.24); }
+      h1 { margin: 0 0 10px; font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+      p { color: rgba(255,255,255,.65); line-height: 1.6; }
+      label { display: block; margin-top: 18px; color: rgba(255,255,255,.72); font-size: 13px; font-weight: 800; }
+      input { width: 100%; box-sizing: border-box; margin-top: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 12px; }
+      button { min-height: 44px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 12px 16px; font-weight: 900; cursor: pointer; }
+      .primary { width: 100%; margin-top: 20px; background: #5ce1e6; color: #080a0f; }
+      .link { margin-top: 14px; color: #ffb86b; background: transparent; border: 0; padding: 0; min-height: auto; }
+      .reset { display: none; margin-top: 16px; border: 1px solid rgba(255,184,107,.3); border-radius: 8px; background: rgba(255,184,107,.1); padding: 14px; color: rgba(255,255,255,.72); }
+    </style>
+  </head>
+  <body>
+    <form id="loginForm">
+      <h1>Admin Login</h1>
+      <p id="message">Temporary development authentication. Replace with real auth before launch.</p>
+      <label>Username or Email<input id="identity" placeholder="Enter username or email" /></label>
+      <label>Password<input id="password" type="password" placeholder="Enter password" /></label>
+      <button class="primary" type="submit">Login</button>
+      <button class="link" id="forgot" type="button">Forgot Password?</button>
+      <div class="reset" id="resetMessage">
+        Password reset is available only for the website owner. A reset request will be sent to Dibya Swarup.
+        <br />Reset request email: dibyaswarup16@gmail.com
+        <br />Phone recovery option: 8*******31
+      </div>
+    </form>
+    <script>
+      const AUTH_KEY = "dibya-admin-authenticated";
+      const ENTRY_KEY = "dibya-admin-entry-token";
+      const DASHBOARD_URL = location.protocol === "file:" ? "dashboard" : "/admin/dashboard";
+      const ALLOWED_IDENTITY_HASHES = [
+        "4276f0840878d390ef6541f87e4123ac8e8aa68ad312c149dabb085f28065bf3",
+        "c7b8d0330243fb2f6aa5deb1997d3f8a20261ca846aa1af72680f03ec378fdd5"
+      ];
+      const PASSWORD_HASH = "86fb620366bdb282d602ff7b7ab3929eada0caa8495c6b87c8f9b997033e858f";
+      async function sha256(value) {
+        const bytes = new TextEncoder().encode(value);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+      document.getElementById("loginForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const identity = document.getElementById("identity").value.trim().toLowerCase();
+        const password = document.getElementById("password").value;
+        const identityHash = await sha256(identity);
+        const passwordHash = await sha256(password);
+        if (ALLOWED_IDENTITY_HASHES.includes(identityHash) && passwordHash === PASSWORD_HASH) {
+          localStorage.setItem(AUTH_KEY, JSON.stringify({
+            token: `admin-session-${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`,
+            identity: "owner",
+            expiresAt: Date.now() + 2 * 60 * 60 * 1000
+          }));
+          sessionStorage.setItem(ENTRY_KEY, crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+          location.href = DASHBOARD_URL;
+          return;
+        }
+        document.getElementById("message").textContent = "Incorrect username/email or password.";
+      });
+      document.getElementById("forgot").addEventListener("click", () => {
+        document.getElementById("resetMessage").style.display = "block";
+      });
+    </script>
+  </body>
+</html>

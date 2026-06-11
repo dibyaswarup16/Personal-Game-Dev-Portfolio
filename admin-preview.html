@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Dashboard Preview</title>
+    <style>
+      body { margin: 0; background: #080a0f; color: #eef6ff; font-family: Inter, system-ui, sans-serif; }
+      main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0; }
+      h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+      .tabs, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+      button, a { min-height: 42px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 10px 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+      button.active, .primary { background: #5ce1e6; color: #080a0f; }
+      .card { border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(16,20,29,.78); padding: 18px; margin: 14px 0; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      label { display: block; color: rgba(255,255,255,.72); font-size: 13px; font-weight: 800; }
+      input, textarea { width: 100%; margin-top: 8px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 12px; box-sizing: border-box; }
+      textarea { min-height: 110px; resize: vertical; }
+      .danger { border-color: rgba(255,106,138,.45); color: #ff6a8a; }
+      @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="/">Back to Website</a>
+      <h1>Portfolio Admin Dashboard</h1>
+      <p id="status">Editing localStorage mock database. Password is skipped in this static preview; the Next app has placeholder login.</p>
+      <div class="tabs" id="tabs"></div>
+      <section id="panel"></section>
+    </main>
+    <script>
+      const KEY = "dibya-portfolio-cms";
+      const tabs = ["Projects", "Artworks", "Devlogs", "Profile", "Settings"];
+      let active = "Projects";
+      const fallback = {
+        profile: { name: "Dibya Swarup Mohalik", title: "AI-Assisted Game Developer", about: "I am a Class 12 student and an AI-assisted game developer. I have been learning game development for around 3 years. I use Unity, C#, AI tools, and creative workflows to build games, fix bugs, debug systems, and improve my development process.", photo: "", skills: "Unity\nC#\nAndroid Game Development\nAI-Assisted Coding\nDebugging\nBlender Basics\nUnreal Engine Learning\nGame Design\nLevel Design\nYouTube Devlogs", email: "dibyaswarup16@gmail.com", socials: { linktree: "#", github: "#", linkedin: "#", youtube: "#", instagram: "#" } },
+        settings: { heroText: "I build games using Unity, AI-assisted coding, debugging, and creative tools.", contactTitle: "Let's Build Something Awesome", contactText: "Want to talk about game development, my projects, technology, or simply connect? Feel free to send me an email.", viewProjectsLabel: "View Projects", watchDevlogsLabel: "Watch Devlogs", contactButtonLabel: "Contact Me", emailButtonLabel: "Send Me an Email", animationsEnabled: true },
+        projects: [{ id: "rush-horizon", slug: "rush-horizon", title: "Rush Horizon", type: "Android Runner Game", engine: "Unity", status: "Completed / Playable", description: "Rush Horizon is my first complete Android runner game. It includes road running, obstacles, vehicles, player movement, animations, scoring, loading screen, mobile controls, and optimization work.", tools: "Unity\nC#\nAndroid\nAI debugging\nBlender basics", thumbnail: "", screenshots: [], videoUrl: "#", apkUrl: "#", githubUrl: "#", learned: "Built a complete game loop from menu to playable scene.", difficulties: "Mobile lag during dense gameplay moments.", solutions: "Reduced unnecessary objects and tuned scene complexity.", future: "Add more environments and mission types." }],
+        artworks: [{ id: "game-art", title: "Game Art", category: "Concept art", image: "" }],
+        devlogs: [{ id: "rush-devlog", title: "Rush Horizon Devlog", description: "A placeholder card for a future YouTube devlog.", youtubeUrl: "#" }]
+      };
+      let cms = read();
+
+      function read() {
+        try { return { ...fallback, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return fallback; }
+      }
+      function save() {
+        localStorage.setItem(KEY, JSON.stringify(cms));
+        document.getElementById("status").textContent = "Saved. Refresh or return to the public preview to see changes.";
+        render();
+      }
+      function field(label, path, area = false) {
+        const value = get(path);
+        return `<label>${label}${area ? `<textarea data-path="${path}">${value || ""}</textarea>` : `<input data-path="${path}" value="${String(value || "").replaceAll('"', "&quot;")}">`}</label>`;
+      }
+      function get(path) { return path.split(".").reduce((obj, key) => obj?.[key], cms); }
+      function set(path, value) {
+        const parts = path.split(".");
+        let obj = cms;
+        parts.slice(0, -1).forEach((key) => obj = obj[key]);
+        obj[parts.at(-1)] = value;
+      }
+      function bind() {
+        document.querySelectorAll("[data-path]").forEach((el) => {
+          el.oninput = () => { set(el.dataset.path, el.type === "checkbox" ? el.checked : el.value); localStorage.setItem(KEY, JSON.stringify(cms)); };
+        });
+      }
+      function renderTabs() {
+        document.getElementById("tabs").innerHTML = tabs.map((tab) => `<button class="${tab === active ? "active" : ""}" onclick="active='${tab}';render()">${tab} Manager</button>`).join("");
+      }
+      function render() {
+        renderTabs();
+        const panel = document.getElementById("panel");
+        if (active === "Projects") panel.innerHTML = `<button class="primary" onclick="cms.projects.push({...fallback.projects[0],id:'project-'+Date.now(),slug:'project-'+Date.now(),title:'New Project'});save()">Add Project</button>` + cms.projects.map((p,i)=>`<div class="card"><h2>${p.title}</h2><div class="grid">${field("Title",`projects.${i}.title`)}${field("Description",`projects.${i}.description`,true)}${field("Tools used",`projects.${i}.tools`,true)}${field("YouTube gameplay link",`projects.${i}.videoUrl`)}${field("APK/download link",`projects.${i}.apkUrl`)}${field("GitHub link",`projects.${i}.githubUrl`)}${field("What I Learned",`projects.${i}.learned`,true)}${field("Difficulties I Faced",`projects.${i}.difficulties`,true)}${field("How I Solved Them",`projects.${i}.solutions`,true)}${field("Future Improvements",`projects.${i}.future`,true)}</div><button class="danger" onclick="cms.projects.splice(${i},1);save()">Delete Project</button></div>`).join("");
+        if (active === "Artworks") panel.innerHTML = `<button class="primary" onclick="cms.artworks.push({id:'art-'+Date.now(),title:'New Artwork',category:'Game art',image:''});save()">Add Artwork</button>` + cms.artworks.map((a,i)=>`<div class="card"><div class="grid">${field("Artwork title",`artworks.${i}.title`)}${field("Category",`artworks.${i}.category`)}${field("Image data/link",`artworks.${i}.image`,true)}</div><button class="danger" onclick="cms.artworks.splice(${i},1);save()">Delete Artwork</button></div>`).join("");
+        if (active === "Devlogs") panel.innerHTML = `<button class="primary" onclick="cms.devlogs.push({id:'devlog-'+Date.now(),title:'New Devlog',description:'',youtubeUrl:'#'});save()">Add Devlog</button>` + cms.devlogs.map((d,i)=>`<div class="card"><div class="grid">${field("Devlog title",`devlogs.${i}.title`)}${field("YouTube video link",`devlogs.${i}.youtubeUrl`)}${field("Short description",`devlogs.${i}.description`,true)}</div><button class="danger" onclick="cms.devlogs.splice(${i},1);save()">Delete Devlog</button></div>`).join("");
+        if (active === "Profile") panel.innerHTML = `<div class="card"><div class="grid">${field("Name","profile.name")}${field("Title","profile.title")}${field("Email","profile.email")}${field("About me text","profile.about",true)}${field("Skills, one per line","profile.skills",true)}${field("Profile photo data/link","profile.photo",true)}${field("Linktree","profile.socials.linktree")}${field("GitHub","profile.socials.github")}${field("LinkedIn","profile.socials.linkedin")}${field("YouTube","profile.socials.youtube")}${field("Instagram","profile.socials.instagram")}</div></div>`;
+        if (active === "Settings") panel.innerHTML = `<div class="card"><div class="grid">${field("Hero section text","settings.heroText",true)}${field("Contact section title","settings.contactTitle")}${field("Contact section text","settings.contactText",true)}${field("View Projects button label","settings.viewProjectsLabel")}${field("Watch Devlogs button label","settings.watchDevlogsLabel")}${field("Contact button label","settings.contactButtonLabel")}${field("Email button label","settings.emailButtonLabel")}<label>Background animations on<input type="checkbox" data-path="settings.animationsEnabled" ${cms.settings.animationsEnabled ? "checked" : ""}></label></div></div>`;
+        panel.insertAdjacentHTML("beforeend", `<div class="actions"><button class="primary" onclick="save()">Save Changes</button></div>`);
+        bind();
+      }
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project Detail</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #080a0f; color: #eef6ff; font-family: Inter, system-ui, sans-serif; overflow-x: hidden; }
+      body::before { content: ""; position: fixed; inset: 0; z-index: -3; background: radial-gradient(circle at 18% 18%, rgba(255,184,107,.12), transparent 26rem), radial-gradient(circle at 82% 62%, rgba(92,225,230,.13), transparent 28rem); }
+      body::after { content: ""; position: fixed; left: 50%; bottom: -18rem; z-index: -2; width: min(74rem, 92vw); height: 44rem; transform: translateX(-50%) rotateX(62deg); transform-origin: center bottom; background: linear-gradient(90deg, transparent 0 48%, rgba(255,184,107,.2) 48% 49%, transparent 49% 51%, rgba(255,184,107,.2) 51% 52%, transparent 52%), repeating-linear-gradient(0deg, rgba(92,225,230,.15) 0 2px, transparent 2px 42px), repeating-linear-gradient(90deg, rgba(92,225,230,.1) 0 2px, transparent 2px 42px); opacity: .44; animation: grid 2.2s linear infinite; }
+      main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 70px; }
+      h1, h2 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
+      h1 { font-size: clamp(42px, 7vw, 76px); margin: 28px 0 16px; }
+      p { color: rgba(255,255,255,.72); line-height: 1.8; }
+      a, button { min-height: 42px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.06); color: white; padding: 10px 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+      .primary { background: #5ce1e6; color: #080a0f; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .screenshots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .shot, .video, .panel { border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(16,20,29,.78); padding: 18px; }
+      .thumb { width: min(760px, 100%); min-height: 280px; border: 1px solid rgba(92,225,230,.42); border-radius: 8px; background: linear-gradient(rgba(16,20,29,.86), rgba(16,20,29,.86)) padding-box, linear-gradient(135deg, rgba(92,225,230,.9), rgba(255,184,107,.62), rgba(124,255,178,.72)) border-box; padding: 12px; margin: 24px auto 34px; display: grid; place-items: center; }
+      .thumb img { display: block; width: 100%; height: auto; max-height: 400px; object-fit: contain; border-radius: 6px; }
+      .bg-extra { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+      .bg-extra span { position: absolute; width: 46px; height: 46px; border: 1px solid rgba(124,255,178,.26); background: rgba(124,255,178,.08); animation: chip 5.8s ease-in-out infinite; }
+      .bg-extra span:nth-child(1) { left: 18%; top: 38%; }
+      .bg-extra span:nth-child(2) { right: 22%; top: 30%; width: 34px; height: 34px; animation-delay: -2s; }
+      .bg-extra span:nth-child(3) { right: 12%; bottom: 34%; width: 54px; height: 54px; border-color: rgba(255,184,107,.24); background: rgba(255,184,107,.08); animation-delay: -3.4s; }
+      .tilt { position: relative; overflow: hidden; transform: perspective(1100px) rotateY(2deg) rotateX(.5deg); transition: transform 220ms ease; }
+      .tilt::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(92,225,230,.28); border-radius: inherit; box-shadow: 0 0 26px rgba(92,225,230,.12); background: linear-gradient(90deg, transparent, rgba(92,225,230,.22), transparent) 0 0 / 220% 2px no-repeat; animation: sweep 2.8s linear infinite; pointer-events: none; }
+      .tilt:hover { transform: perspective(1100px) rotateY(3deg) rotateX(.5deg) translateY(-3px); }
+      .thumb.tilt { transform: none; box-shadow: 0 22px 70px rgba(0,0,0,.32), 0 0 34px rgba(92,225,230,.18), inset 0 0 0 1px rgba(255,255,255,.08); }
+      .thumb.tilt::after { border-color: rgba(255,184,107,.5); box-shadow: 0 0 30px rgba(92,225,230,.24), inset 0 0 28px rgba(92,225,230,.08); background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent) 0 0 / 220% 3px no-repeat, linear-gradient(0deg, transparent, rgba(92,225,230,.24), transparent) 0 100% / 220% 3px no-repeat; }
+      .thumb.tilt:hover { transform: translateY(-3px); }
+      .shot { min-height: 0; aspect-ratio: 16 / 10; cursor: pointer; padding: 8px; font-size: 13px; }
+      .shot img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 5px; }
+      .video { display: grid; width: min(560px, calc(100% - 48px)); aspect-ratio: 16 / 9; place-items: center; margin: 16px auto 0; }
+      iframe, video { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #000; object-fit: contain; }
+      .downloads, .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+      .modal { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(0,0,0,.84); padding: 20px; }
+      .modal.open { display: grid; }
+      .modal img { max-width: 92vw; max-height: 86vh; object-fit: contain; border-radius: 8px; }
+      @keyframes grid { to { background-position: 0 0, 0 42px, 42px 0; } }
+      @keyframes chip { 50% { transform: rotateX(55deg) rotateZ(48deg) translateY(-18px); } }
+      @keyframes sweep { from { background-position: -120% 0; } to { background-position: 120% 0; } }
+      @media (max-width: 760px) {
+        .grid { grid-template-columns: 1fr; }
+        .screenshots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .thumb { width: min(100%, 620px); min-height: 210px; }
+      }
+      @media (max-width: 520px) {
+        .screenshots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .video { width: 100%; }
+        .tilt,
+        .tilt:hover { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-extra"><span></span><span></span><span></span></div>
+    <main>
+      <a href="/#projects">Back to Portfolio</a>
+      <section id="content"></section>
+    </main>
+    <div class="modal" id="modal" onclick="this.classList.remove('open')"></div>
+    <script>
+      const KEY = "dibya-portfolio-cms";
+      const fallback = [
+        { id: "rush-horizon", slug: "rush-horizon", title: "Rush Horizon", description: "Rush Horizon is my first complete Android runner game. It includes road running, obstacles, vehicles, player movement, animations, scoring, loading screen, mobile controls, and optimization work.", detailDescription: "", thumbnail: "", detailThumbnail: "", screenshots: [], descriptionHeading: "Description", gameplayHeading: "Gameplay", screenshotsHeading: "Screenshots", devlogHeading: "YouTube Devlog", devlogDescription: "A development video or devlog can be added here to show progress, gameplay, or build notes.", learningHeading: "What I Learned", difficultiesHeading: "What I Faced", solutionsHeading: "How I Solved It", downloadsHeading: "Downloads", videoUrl: "#", gameplayVideoFile: "", devlogUrl: "#", learned: "Built a complete game loop from menu to playable scene.", difficulties: "Mobile lag during dense gameplay moments.", solutions: "Reduced unnecessary objects and tuned scene complexity.", future: "Add more environments and mission types.", apkUrl: "#", projectFileUrl: "#" },
+        { id: "neon-grid-prototype", slug: "neon-grid-prototype", title: "Neon Grid Prototype", description: "A sample arcade-style project for testing portfolio content and the inside project page layout.", detailDescription: "", thumbnail: "", detailThumbnail: "", screenshots: [], descriptionHeading: "Description", gameplayHeading: "Gameplay", screenshotsHeading: "Screenshots", devlogHeading: "Prototype Devlog", devlogDescription: "This sample devlog area shows how a future YouTube video and short explanation will appear.", learningHeading: "What I Learned", difficultiesHeading: "What I Faced", solutionsHeading: "How I Solved It", downloadsHeading: "Downloads", videoUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ", gameplayVideoFile: "", devlogUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ", learned: "Created a fast test prototype structure.", difficulties: "Keeping the prototype simple and readable.", solutions: "Separated overview, screenshots, video, and learning notes.", future: "Replace placeholders with real gameplay screenshots.", apkUrl: "#", projectFileUrl: "#" }
+      ];
+      function read() { try { return JSON.parse(localStorage.getItem(KEY) || "{}").projects || fallback; } catch { return fallback; } }
+      function lines(value) { return String(value || "").split("\\n").filter(Boolean); }
+      function youtubeEmbed(value) {
+        const url = String(value || "");
+        if (url.includes("youtube.com/embed/")) return url;
+        const match = url.match(/youtube\.com\/watch\?v=([^&]+)/i)?.[1] || url.match(/youtu\.be\/([^?&]+)/i)?.[1] || url.match(/youtube\.com\/shorts\/([^?&]+)/i)?.[1];
+        return match ? `https://www.youtube.com/embed/${match}` : "";
+      }
+      function directVideo(value) { return /\.(mp4|webm|ogg)(\?.*)?$/i.test(String(value || "")); }
+      function renderVideo(file, link, placeholder, title) {
+        const embed = youtubeEmbed(link);
+        if (String(file || "").startsWith("idb:")) return `<video data-idb-video="${String(file).slice(4)}" controls></video>`;
+        if (file) return `<video src="${file}" controls></video>`;
+        if (embed) return `<iframe src="${embed}" title="${title}" allowfullscreen></iframe>`;
+        if (directVideo(link)) return `<video src="${link}" controls></video>`;
+        return link && link !== "#" ? link : placeholder;
+      }
+      function openShot(src, label) { const modal = document.getElementById("modal"); modal.innerHTML = src ? `<img src="${src}">` : `<div class="panel"><h2>${label}</h2></div>`; modal.classList.add("open"); }
+      const slug = location.pathname.split("/").pop();
+      const project = read().find((item) => item.slug === slug || item.id === slug) || fallback[0];
+      const projectDetailThumbnail = project.detailThumbnail || project.thumbnail;
+      const projectDetailDescription = project.detailDescription || project.description;
+      const shots = project.screenshots?.length ? project.screenshots : ["Screenshot 1", "Screenshot 2", "Screenshot 3", "Screenshot 4"];
+      document.title = project.title;
+      document.getElementById("content").innerHTML = `
+        <h1>${project.title}</h1>
+        <div class="thumb tilt">${projectDetailThumbnail ? `<img src="${projectDetailThumbnail}">` : "Project Thumbnail"}</div>
+        <h2>${project.descriptionHeading || "Description"}</h2>
+        <p>${projectDetailDescription}</p>
+        <h2>${project.gameplayHeading || "Gameplay"}</h2>
+        <div class="video">${renderVideo(project.gameplayVideoFile, project.videoUrl, "Gameplay Video Placeholder", "Gameplay video")}</div>
+        <h2>${project.screenshotsHeading || "Screenshots"}</h2>
+        <div class="grid screenshots-grid">${shots.map((shot) => `<button class="shot tilt" onclick="openShot('${String(shot).startsWith("data:") ? shot : ""}', '${String(shot).replaceAll("'", "\\'")}')">${String(shot).startsWith("data:") ? `<img src="${shot}">` : shot}</button>`).join("")}</div>
+        <h2>${project.devlogHeading || "YouTube Devlog"}</h2>
+        <p>${project.devlogDescription || ""}</p>
+        <div class="video">${renderVideo("", project.devlogUrl, "YouTube Devlog Placeholder", "YouTube devlog")}</div>
+        <div class="grid" style="margin-top:24px">
+          <div class="panel"><h2>${project.learningHeading || "What I Learned"}</h2>${lines(project.learned).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>${project.difficultiesHeading || "What I Faced"}</h2>${lines(project.difficulties).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>${project.solutionsHeading || "How I Solved It"}</h2>${lines(project.solutions).map((x) => `<p>${x}</p>`).join("")}</div>
+          <div class="panel"><h2>Future Improvements</h2>${lines(project.future).map((x) => `<p>${x}</p>`).join("")}</div>
+        </div>
+        <h2>${project.downloadsHeading || "Downloads"}</h2>
+        <div class="downloads"><a class="primary" href="${project.apkUrl || "#"}">Game Download</a><a href="${project.projectFileUrl || "#"}">Project File Download</a></div>
+      `;
+      function openVideoDb() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("dibya-portfolio-videos", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("videos");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(new Error("Video storage unavailable."));
+        });
+      }
+      async function hydrateIdbVideos() {
+        const videos = document.querySelectorAll("video[data-idb-video]");
+        if (!videos.length) return;
+        try {
+          const db = await openVideoDb();
+          videos.forEach((video) => {
+            const request = db.transaction("videos", "readonly").objectStore("videos").get(video.dataset.idbVideo);
+            request.onsuccess = () => {
+              if (request.result) video.src = URL.createObjectURL(request.result);
+              else video.replaceWith(Object.assign(document.createElement("p"), { textContent: "Uploaded gameplay video was not found in this browser." }));
+            };
+          });
+        } catch {}
+      }
+      hydrateIdbVideos();
+    </script>
+  </body>
+</html>

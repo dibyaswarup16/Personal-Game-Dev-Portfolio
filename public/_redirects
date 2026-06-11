@@ -1,0 +1,4 @@
+/admin /admin/login/ 302
+/admin/login /admin/login/ 301
+/admin/dashboard /admin/dashboard/ 301
+/projects/:slug /projects/:slug/ 301
